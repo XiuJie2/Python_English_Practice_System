@@ -69,16 +69,24 @@
 ```text
 英語口語練習系統/
 ├── index.html              # 網頁版主頁面
+├── judge.js                # 網頁版共用判題邏輯（正確/接近/錯誤）
 ├── practice.py             # 命令列（CLI）版本
 ├── practice-gui.py         # 圖形介面（GUI）版本
+├── judge.py                # Python 共用判題邏輯（正確/接近/錯誤）
+├── test_golden.py          # 判題 golden case 測試
+├── GLOSSARY.md             # 術語表（正確/接近/錯誤 等定義）
 ├── image/                  # 網頁圖片資源
 │   └── icon.jpg
-├── json/                   # 練習資料（JSON）
-│   └── 單詞短語.json
+├── json/                   # 練習資料（JSON，UTF-8）
+│   ├── english_sentence.json
+│   ├── 单字.json
+│   ├── 名言.json
+│   ├── 方向.json
+│   └── 日常.json
 ├── sound/                  # 音效檔案
 │   ├── right.mp3
 │   ├── wrong.wav
-│   └── success.mp3
+│   └── success.mp3         #（目前未使用）
 └── photo/                  # GUI 圖片資源
     └── stones.jpg
 ```
@@ -101,7 +109,8 @@
 
 ```bash
 pip install pygame pyttsx3
-python practice.py
+python practice.py                          # 使用預設題庫（json/english_sentence.json）
+python practice.py --file json/日常.json    # 指定題庫檔案
 ```
 
 適合：
@@ -122,6 +131,8 @@ python practice-gui.py
 
 * 按鈕操作直覺
 * 即時顯示提示與答案
+* 畫面顯示 正確 / 接近 / 錯誤 判定
+* 一輪結束顯示統計摘要，可進入錯題複習
 * 搭配快捷鍵操作效率高
 
 ---
@@ -151,9 +162,11 @@ python practice-gui.py
 
 * **Enter**：
 
-  * 空輸入 → 播放語音
+  * 空輸入（新題目）→ 播放語音
   * 有輸入 → 提交答案
-* **Tab**：重播英文句子
+  * 已提交後 → 進入下一題
+
+> 原生 Tab 鍵保留給鍵盤導航，網頁版不綁定快捷鍵。
 
 ---
 
@@ -162,7 +175,7 @@ python practice-gui.py
 * **Enter**：
 
   * 空輸入 → 播放語音
-  * 有輸入 → 檢查答案 / 下一題
+  * 有輸入 → 檢查答案（答對自動進入下一題）
 * **Tab**：重播英文句子
 * **Ctrl**：顯示正確答案
 * ⚠️要切換英文輸入法才能正常輸入
@@ -186,9 +199,15 @@ python practice-gui.py
 * pyttsx3：
 
   * 跨平台文字轉語音（TTS）
-* difflib：
+* difflib（標準庫）：
 
-  * 答案相似度比對
+  * 「接近」判定時的字母差異高亮
+
+### 判題模組（judge.py / judge.js）
+
+* 三種介面共用的判題邏輯：正確 / 接近 / 錯誤
+* 相似度以 **LCS（最長共同子序列）比例** 計算，門檻 **0.95（含等號）**
+* 正規化流程：縮寫展開 → 去撇號與標點 → 重音摺疊 → 忽略大小寫
 
 ---
 
@@ -199,15 +218,24 @@ python practice-gui.py
 ```python
 VOICE_SETTINGS = {
     'voice_type': 1,   # 0：男聲，1：女聲
-    'speech_rate': 145 # 建議 100–200
+    'speech_rate': 135 # 建議 100–200
 }
 ```
 
 ### 📏 判斷門檻
 
+相似度門檻定義於 `judge.py`（Python 版）與 `judge.js`（網頁版）的
+`SIMILARITY_THRESHOLD` 常數，預設 **0.95（含等號）**，改後三個介面
+與測試同步生效：
+
+```python
+SIMILARITY_THRESHOLD = 0.95
+```
+
+CLI 另提供是否自動重做錯題的設定：
+
 ```python
 PRACTICE_SETTINGS = {
-    'similarity_threshold': 0.95,
     'retry_wrong_questions': True
 }
 ```
@@ -218,7 +246,7 @@ PRACTICE_SETTINGS = {
 
 1. 系統需具備英文 TTS 語音引擎
 2. 網頁版需使用支援 Web Speech API 的瀏覽器
-3. 建議 Python 版本：**3.6 以上**
+3. 建議 Python 版本：**3.9 以上**
 4. JSON 檔案請使用 UTF-8 編碼
 
 ---
