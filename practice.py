@@ -37,7 +37,6 @@ SOUND_FILES = {
 
 # 练习设置
 PRACTICE_SETTINGS = {
-    'similarity_threshold': 0.95,  # 答案相似度阈值(0-1之间)
     'retry_wrong_questions': True  # 是否自动重做错题
 }
 
@@ -49,7 +48,6 @@ COLORS = {
     'question': "\033[36;1m", # 问题-青色
     'answer': "\033[33;1m",   # 答案-黄色
     'reset': "\033[0m",        # 重置颜色
-    'almost': "\033[35;1m"  # 差一点-紫色
 }
 # ===================== 可自定义参数区域结束 =====================
 
@@ -232,12 +230,9 @@ def review_wrong_questions(wrong_answers: Dict[str, str],
             print(f"{COLORS['correct']}————恭喜您已將錯題全部清空，請再繼續吧(≧▽≦q)！{COLORS['reset']}")
 
 
-quit_early = False
-
 def practice_session(sentences: Dict[str, str],
                     right_sound: pygame.mixer.Sound,
                     wrong_sound: pygame.mixer.Sound,
-                    success_sound: pygame.mixer.Sound,
                     engine: pyttsx3.Engine) -> None:
     """主练习会话
 
@@ -245,9 +240,10 @@ def practice_session(sentences: Dict[str, str],
         sentences: 中英对照句子字典{英文: 中文}
         right_sound: 正确回答音效
         wrong_sound: 错误回答音效
-        success_sound: 成功音效
         engine: TTS引擎
     """
+    quit_early = False  # 提前退出标志
+
     if not sentences:
         print(f"{COLORS['wrong']}错误: 没有可用的练习句子{COLORS['reset']}")
         return
@@ -315,15 +311,26 @@ def practice_session(sentences: Dict[str, str],
 
 def main():
     """程序主入口"""
+    import argparse
+
+    # 解析命令列參數
+    parser = argparse.ArgumentParser(description="英語口語練習系統（CLI）")
+    parser.add_argument(
+        "--file",
+        type=str,
+        default="json/english_sentence.json",
+        help="題庫 JSON 檔案路徑（預設：json/english_sentence.json）"
+    )
+    args = parser.parse_args()
+
     # 1. 加载练习数据
-    data_file = "json/english_sentence.json"  # 可修改为您的JSON文件路径
-    sentences = load_json_file(data_file)
+    sentences = load_json_file(args.file)
 
     if not sentences:
         return
 
     # 2. 初始化音频系统
-    right_sound, wrong_sound, success_sound = init_audio_system()
+    right_sound, wrong_sound = init_audio_system()  # success_sound 不再使用
 
     # 3. 初始化TTS引擎
     tts_engine = init_tts_engine(
@@ -336,7 +343,6 @@ def main():
         sentences=sentences,
         right_sound=right_sound,
         wrong_sound=wrong_sound,
-        success_sound=success_sound,
         engine=tts_engine
     )
 
