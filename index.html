@@ -676,6 +676,8 @@
         let isRandomOrder = false;
         let isAnswerSubmitted = false;
         let isPracticeStarted = false;
+        let savedVoiceName = null;  // 持久化的音色名稱（跨工作階段）
+        let savedVoiceLang = null;  // 持久化的音色語言
 
         // 音频元素
         const rightSound = new Audio('./sound/right.mp3');
@@ -737,6 +739,9 @@
 
         // 初始化函数
         function init() {
+            // 還原練習設定（語速/音色/隨機順序）
+            loadSettings();
+
             // 加载本地存储的文件
             loadStoredFiles();
 
@@ -774,6 +779,18 @@
 
             speedSelect.addEventListener('change', () => {
                 speechRate = parseFloat(speedSelect.value);
+                saveSettings();
+            });
+
+            // 音色選擇：只註冊一次（原本在 loadVoices 內，voiceschanged 每次觸發都會堆疊）
+            voiceSelect.addEventListener('change', () => {
+                const englishVoices = getEnglishVoices();
+                selectedVoice = englishVoices[Number(voiceSelect.value)] || null;
+                if (selectedVoice) {
+                    savedVoiceName = selectedVoice.name;
+                    savedVoiceLang = selectedVoice.lang;
+                }
+                saveSettings();
             });
 
             fileSelector.addEventListener('change', loadSelectedFile);
@@ -946,6 +963,7 @@
         // 切换随机顺序（僅更新偏好；隨機順序於回合開始載入題庫時套用，不干擾進行中的回合）
         function toggleRandomOrder() {
             isRandomOrder = randomToggle.checked;
+            saveSettings();
         }
 
         // 数组随机排序函数
@@ -959,16 +977,75 @@
 
         // 加载本地存储的文件
         function loadStoredFiles() {
-            const storedFiles = localStorage.getItem('uploadedFiles');
-            if (storedFiles) {
-                uploadedFiles = JSON.parse(storedFiles);
-                renderFileList();
+            try {
+                const storedFiles = localStorage.getItem('uploadedFiles');
+                if (storedFiles) {
+                    const parsed = JSON.parse(storedFiles);
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                        throw new Error('無效的資料格式');
+                    }
+                    uploadedFiles = parsed;
+                    renderFileList();
+                }
+            } catch (error) {
+                // 資料損壞：降級為空題庫狀態，不讓頁面崩潰
+                uploadedFiles = {};
+                showInlineMessage(uploadMessage, '本地儲存的題庫資料已損壞，已重置為空，請重新上傳檔案。', 'error');
             }
         }
 
         // 保存文件到本地存储
         function saveFilesToStorage() {
-            localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+            try {
+                localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+            } catch (error) {
+                // 配額滿等儲存失敗：明確提示；檔案仍在記憶體中，本次工作階段可繼續使用
+                showInlineMessage(uploadMessage, '無法寫入瀏覽器本地儲存（空間可能已滿），本次上傳的檔案僅在目前頁面可用。', 'error');
+            }
+        }
+
+        // 設定持久化（語速/音色/隨機順序）
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem('practiceSettings');
+                if (!raw) return;
+                const settings = JSON.parse(raw);
+                if (!settings || typeof settings !== 'object') return;
+
+                if (settings.speechRate) {
+                    const rate = parseFloat(settings.speechRate);
+                    const option = [...speedSelect.options].find(o => parseFloat(o.value) === rate);
+                    if (option) {
+                        speechRate = rate;
+                        speedSelect.value = option.value;
+                    }
+                }
+
+                if (typeof settings.isRandomOrder === 'boolean') {
+                    isRandomOrder = settings.isRandomOrder;
+                    randomToggle.checked = isRandomOrder;
+                }
+
+                if (settings.voiceName) {
+                    savedVoiceName = settings.voiceName;
+                    savedVoiceLang = settings.voiceLang || null;
+                }
+            } catch (error) {
+                // 壞資料：降級為預設設定
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem('practiceSettings', JSON.stringify({
+                    speechRate: speechRate,
+                    isRandomOrder: isRandomOrder,
+                    voiceName: selectedVoice ? selectedVoice.name : null,
+                    voiceLang: selectedVoice ? selectedVoice.lang : null
+                }));
+            } catch (error) {
+                // 設定儲存失敗不中斷操作；下次仍可重新設定
+            }
         }
 
         // 处理文件上传
@@ -1131,15 +1208,22 @@
             btnNext.disabled = true;
         }
 
-        // 加载可用语音
-        function loadVoices() {
-            voices = synth.getVoices();
-            voiceSelect.innerHTML = '';
-
+        // 取得英文語音清單（無英文語音時退回全部）
+        function getEnglishVoices() {
             let englishVoices = voices.filter(voice => voice.lang.startsWith('en'));
             if (englishVoices.length === 0) {
                 englishVoices = voices;
             }
+            return englishVoices;
+        }
+
+        // 加载可用语音
+        function loadVoices() {
+            voices = synth.getVoices();
+            const englishVoices = getEnglishVoices();
+
+            const previousValue = voiceSelect.value;
+            voiceSelect.innerHTML = '';
 
             englishVoices.forEach((voice, i) => {
                 const option = document.createElement('option');
@@ -1148,13 +1232,24 @@
                 voiceSelect.appendChild(option);
             });
 
-            if (englishVoices.length > 0) {
-                selectedVoice = englishVoices[0];
+            // 還原選擇：優先本次工作階段已選中的，其次上次保存的（依名稱與語言），最後第一個
+            let target = null;
+            if (previousValue !== '') {
+                target = englishVoices[Number(previousValue)] || null;
+            }
+            if (!target && savedVoiceName) {
+                target = englishVoices.find(v => v.name === savedVoiceName && (!savedVoiceLang || v.lang === savedVoiceLang))
+                      || englishVoices.find(v => v.name === savedVoiceName)
+                      || null;
+            }
+            if (!target && englishVoices.length > 0) {
+                target = englishVoices[0];
             }
 
-            voiceSelect.addEventListener('change', () => {
-                selectedVoice = englishVoices[voiceSelect.value];
-            });
+            selectedVoice = target;
+            if (selectedVoice) {
+                voiceSelect.value = String(englishVoices.indexOf(selectedVoice));
+            }
         }
 
         // 播放问题语音
