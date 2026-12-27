@@ -583,7 +583,7 @@
                 <div class="stats-container">
                     <div class="stat-card">
                         <div class="stat-value" id="total-questions-stat">0</div>
-                        <div class="stat-label">總題數</div>
+                        <div class="stat-label">作答數</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-value" id="correct-count-stat">0</div>
@@ -641,7 +641,6 @@
         // 全局变量
         let currentQuestion = {};
         let questions = [];
-        let originalQuestions = [];
         let currentIndex = 0;
         let correctCount = 0;
         let incorrectCount = 0;
@@ -802,18 +801,17 @@
             if (e.key === 'Enter') {
                 e.preventDefault(); // 阻止换行
 
-                // 無文字 第一次回车 → 播放題目
-                if (answerInput.value.trim() == '') {
+                // 已提交 → 回车進入下一題（不論輸入框是否已被清空）
+                if (isAnswerSubmitted && !btnNext.disabled) {
+                    nextQuestion();
+                }
+                // 未提交、無文字 → 播放題目
+                else if (answerInput.value.trim() == '') {
                     playQuestionSound();
                 }
-
-                // 有文字 第一次回车 → 提交答案
-                else if (!isAnswerSubmitted && answerInput.value.trim() !== '') {
+                // 未提交、有文字 → 提交答案
+                else {
                     checkAnswer();
-                }
-                // 第二次回车 → 下一题
-                else if (isAnswerSubmitted && !btnNext.disabled) {
-                    nextQuestion();
                 }
             }
         }
@@ -839,10 +837,11 @@
 
         // 更新结果统计
         function updateResultStats() {
-            const total = questions.length;
-            const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+            // 以實際作答數為分母，提早退出時正確率不失真
+            const answered = correctCount + incorrectCount;
+            const accuracy = answered > 0 ? Math.round((correctCount / answered) * 100) : 0;
 
-            totalQuestionsStat.textContent = total;
+            totalQuestionsStat.textContent = answered;
             correctCountStat.textContent = correctCount;
             incorrectCountStat.textContent = incorrectCount;
             accuracyStat.textContent = `${accuracy}%`;
@@ -873,7 +872,6 @@
 
             // 将错题转换为问题格式
             questions = Object.entries(errors).map(([en, cn]) => ({ en, cn }));
-            originalQuestions = [...questions];
 
             // 重置状态
             currentIndex = 0;
@@ -893,22 +891,14 @@
         function restartPractice() {
             loadSelectedFile();
             switchPage('practice');
+            if (questions.length > 0) {
+                nextQuestion();  // 立即進入第一題，按鈕與輸入狀態由 nextQuestion 統一設定
+            }
         }
 
-        // 切换随机顺序
+        // 切换随机顺序（僅更新偏好；隨機順序於回合開始載入題庫時套用，不干擾進行中的回合）
         function toggleRandomOrder() {
             isRandomOrder = randomToggle.checked;
-
-            if (questions.length > 0) {
-                if (isRandomOrder) {
-                    originalQuestions = [...questions];
-                    shuffleArray(questions);
-                } else if (originalQuestions.length > 0) {
-                    questions = [...originalQuestions];
-                }
-
-                currentIndex = 0;
-            }
         }
 
         // 数组随机排序函数
@@ -1038,8 +1028,6 @@
             const fileContent = uploadedFiles[fileName];
             questions = Object.entries(fileContent).map(([en, cn]) => ({ en, cn }));
 
-            originalQuestions = [...questions];
-
             if (isRandomOrder) {
                 shuffleArray(questions);
             }
@@ -1060,7 +1048,6 @@
         // 重置练习状态
         function resetPractice() {
             questions = [];
-            originalQuestions = [];
             currentIndex = 0;
             correctCount = 0;
             incorrectCount = 0;
@@ -1133,11 +1120,13 @@
                 rightSound.play();
                 correctCount++;
                 correctCountElem.textContent = correctCount;
+                delete errors[currentQuestion.en];  // 答對即自錯題集合移除
             } else if (verdict === "接近") {
                 showFeedback('接近！正確答案：' + currentQuestion.en, 'close');
                 rightSound.play();
                 correctCount++;
                 correctCountElem.textContent = correctCount;
+                delete errors[currentQuestion.en];  // 接近亦視為已克服該錯題
             } else {
                 showFeedback('回答錯誤! 正確答案: ' + currentQuestion.en, 'incorrect');
                 wrongSound.play();
