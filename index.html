@@ -1133,7 +1133,7 @@
             document.querySelectorAll('.btn-delete').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const fileName = e.target.dataset.file;
-                    if (confirm(`确定要刪除 "${fileName}" 嗎？`)) {
+                    if (confirm(`確定要刪除「${fileName}」嗎？`)) {
                         delete uploadedFiles[fileName];
                         saveFilesToStorage();
                         renderFileList();
@@ -1197,7 +1197,7 @@
             incorrectCountElem.textContent = '0';
             totalQuestions.textContent = '0';
             progressBar.style.width = '0%';
-            chineseQuestion.textContent = '請先選擇學習文件';
+            chineseQuestion.textContent = '請先選擇學習檔案';
             feedback.classList.add('hidden');
             isAnswerSubmitted = false;
 

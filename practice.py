@@ -64,10 +64,10 @@ def load_json_file(file_path: str) -> Dict[str, str]:
         with open(file_path, "r", encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
-        print(f"{COLORS['wrong']}错误：找不到文件 {file_path}{COLORS['reset']}")
+        print(f"{COLORS['wrong']}錯誤：找不到檔案 {file_path}{COLORS['reset']}")
         return {}
     except json.JSONDecodeError:
-        print(f"{COLORS['wrong']}错误：文件 {file_path} 不是有效的JSON格式{COLORS['reset']}")
+        print(f"{COLORS['wrong']}錯誤：檔案 {file_path} 不是有效的 JSON 格式{COLORS['reset']}")
         return {}
 
 def init_audio_system() -> Tuple[pygame.mixer.Sound, pygame.mixer.Sound, pygame.mixer.Sound]:
@@ -83,7 +83,7 @@ def init_audio_system() -> Tuple[pygame.mixer.Sound, pygame.mixer.Sound, pygame.
         success = pygame.mixer.Sound(SOUND_FILES['success'])
         return right, wrong, success
     except pygame.error as e:
-        print(f"{COLORS['wrong']}音频加载错误: {e}{COLORS['reset']}")
+        print(f"{COLORS['wrong']}音訊載入錯誤: {e}{COLORS['reset']}")
         # 返回空音效以避免程序崩溃
         return pygame.mixer.Sound(), pygame.mixer.Sound(), pygame.mixer.Sound()
 
@@ -104,7 +104,7 @@ def init_tts_engine(voice_type: int, speech_rate: int) -> pyttsx3.Engine:
         voices = engine.getProperty('voices')
         engine.setProperty('voice', voices[voice_type].id)
     except IndexError:
-        print(f"{COLORS['wrong']}警告: 指定的语音类型 {voice_type} 不可用，使用默认语音{COLORS['reset']}")
+        print(f"{COLORS['wrong']}警告: 指定的語音類型 {voice_type} 不可用，使用預設語音{COLORS['reset']}")
 
     engine.setProperty('rate', speech_rate)
     return engine
@@ -245,7 +245,7 @@ def practice_session(sentences: Dict[str, str],
     quit_early = False  # 提前退出标志
 
     if not sentences:
-        print(f"{COLORS['wrong']}错误: 没有可用的练习句子{COLORS['reset']}")
+        print(f"{COLORS['wrong']}錯誤: 沒有可用的練習句子{COLORS['reset']}")
         return
 
     # 随机打乱问题顺序
@@ -305,7 +305,7 @@ def practice_session(sentences: Dict[str, str],
     # 如果有错题且设置为需要复习，则进入复习模式
     if wrong_answers and PRACTICE_SETTINGS['retry_wrong_questions']:
         print("\n" + "---" * 20)
-        choice = input(f"{COLORS['prompt']}是否要練習錯題? (按Enter開始，或输入quit退出){COLORS['reset']} ")
+        choice = input(f"{COLORS['prompt']}是否要練習錯題? (按Enter開始，或輸入quit退出){COLORS['reset']} ")
         if choice.lower() != "quit":
             review_wrong_questions(wrong_answers, engine, right_sound, wrong_sound)
 

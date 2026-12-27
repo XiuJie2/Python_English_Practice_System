@@ -260,7 +260,7 @@ while running:
 
     # 绘制提示信息
     if not state.round_finished:
-        tips_surface = font_tips.render("请用英文翻译句子", True, (255, 255, 255))
+        tips_surface = font_tips.render("請用英文翻譯句子", True, (255, 255, 255))
         # 使用 `font_tips` 字体渲染提示信息文本，颜色为白色，启用抗锯齿
         tips_rect = tips_surface.get_rect(center=(width // 2, 450))
         # 获取文本矩形区域，并将其中心设置在屏幕下方的指定位置
@@ -297,20 +297,20 @@ while running:
 
         # 功能介绍
         tips = [
-            "功能特点:",
-            "1. 支持语音朗读英文句子",
-            "2. 自动检测翻译准确度",
-            "3. 记录错题并提供复习功能",
-            "4. 支持缩写自动扩展",
-            "5. 按Tab键重复朗读句子",
-            "6. 按Ctrl键显示答案",
+            "功能特點:",
+            "1. 支援語音朗讀英文句子",
+            "2. 自動偵測翻譯準確度",
+            "3. 記錄錯題並提供複習功能",
+            "4. 支援縮寫自動擴展",
+            "5. 按 Tab 鍵重複朗讀句子",
+            "6. 按 Ctrl 鍵顯示答案",
         ]
         for i, tip in enumerate(tips):
             text = font_tips.render(tip, True, (255,255,255))
             screen.blit(text, (width//2 - 250, 200 + i*35))
 
         # 开始按钮
-        if draw_button(width//2 - 100, 450, "开始练习", (0,255,0), (255,255,0)):
+        if draw_button(width//2 - 100, 450, "開始練習", (0,255,0), (255,255,0)):
             state.is_running = True
             state.practice()
             speak(state.current_english_sentence)  # 朗读当前的英语句子
@@ -341,13 +341,13 @@ while running:
 
     else:
         # 如果练习正在进行
-        draw_button(width - 200, height - 70, "下一题", (255, 255, 255), (200, 200, 200))
+        draw_button(width - 200, height - 70, "下一題", (255, 255, 255), (200, 200, 200))
         # 绘制“下一题”按钮，颜色为白色，鼠标悬停时变为灰色
-        draw_button(70, height - 70, "显示答案", (255, 255, 255), (200, 200, 200))
+        draw_button(70, height - 70, "顯示答案", (255, 255, 255), (200, 200, 200))
         # 绘制“显示答案”按钮，颜色为白色，鼠标悬停时变为灰色
 
     # 显示分数
-    score_surface = font_score.render(f"答对: {state.correct_num}", True, (255, 255, 255))
+    score_surface = font_score.render(f"答對: {state.correct_num}", True, (255, 255, 255))
     # 使用 `font_score` 字体渲染分数文本，颜色为白色，启用抗锯齿
     score_rect = score_surface.get_rect(topright=(width - 20, 20))
     # 获取文本矩形区域，并将其右上角设置在屏幕的指定位置
