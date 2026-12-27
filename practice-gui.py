@@ -55,19 +55,46 @@ class PracticeState:
         self.user_input_text = ""  # 用户输入的答案
         self.show_answer = False  # 是否显示答案
         self.last_verdict = None  # 最近一次判定結果（正確 / 接近 / 錯誤）
+        self.round_finished = False  # 本輪題庫已全部出完，顯示摘要
+        self.pool = english_sentence  # 本輪出題池（錯題複習輪為錯題快照）
 
     def practice(self):
         """开始新的练习题目"""
+        # 本輪題庫已全部出完 → 進入摘要模式，不再出題
+        if self.question_num >= len(self.pool):
+            self.round_finished = True
+            return
+
         # 随机选取一个问题
-        sentence_keys = list(english_sentence.keys())
+        sentence_keys = list(self.pool.keys())
         random.shuffle(sentence_keys)
         self.current_answer = sentence_keys[0]
         self.current_english_sentence = self.current_answer
-        self.current_sentence = english_sentence[self.current_answer]
+        self.current_sentence = self.pool[self.current_answer]
         self.user_input_text = ""  # 清空用户输入
         self.show_answer = False  # 隐藏答案
         self.last_verdict = None  # 清除上一題的判定文字
         self.question_num += 1  # 问题计数加一
+
+    def start_review(self):
+        """進入錯題複習輪：只出錯過的題目（快照，複習中新增錯題不影響本輪）"""
+        if not self.errors:
+            return
+        self.pool = dict(self.errors)
+        self.round_finished = False
+        self.question_num = 0
+        self.correct_num = 0
+        self.incorrect_num = 0
+        self.practice()
+
+    def restart(self):
+        """重新開始一輪完整題庫"""
+        self.pool = english_sentence
+        self.round_finished = False
+        self.question_num = 0
+        self.correct_num = 0
+        self.incorrect_num = 0
+        self.practice()
 
     def check_answer(self, answer):
         """检查用户答案是否正确；正確與接近皆算答對，錯誤才進錯題。
@@ -160,6 +187,17 @@ while running:
                     state.is_running = True  # 开始练习
                     state.practice()  # 启动新的练习
                     speak(state.current_english_sentence)  # 朗读当前的英语句子
+            elif state.round_finished:
+                # 摘要畫面：練習錯題 / 重新開始
+                if state.errors and width // 2 - 220 <= event.pos[0] <= width // 2 - 70 and 400 <= event.pos[1] <= 450:
+                    state.start_review()
+                    speak(state.current_english_sentence)
+                if width // 2 + 70 <= event.pos[0] <= width // 2 + 220 and 400 <= event.pos[1] <= 450:
+                    state.restart()
+                    speak(state.current_english_sentence)
+                if not state.errors and width // 2 - 75 <= event.pos[0] <= width // 2 + 75 and 400 <= event.pos[1] <= 450:
+                    state.restart()
+                    speak(state.current_english_sentence)
             else:
                 # 如果练习正在进行
                 if width - 200 <= event.pos[0] <= width - 50 and height - 70 <= event.pos[1] <= height - 20:
@@ -169,7 +207,7 @@ while running:
                 if 70 <= event.pos[0] <= 220 and height - 70 <= event.pos[1] <= height - 20:
                     # 检查鼠标点击位置是否在“显示答案”按钮区域内
                     state.show_answer = True  # 显示当前题目的答案
-        elif event.type == pygame.KEYDOWN and state.is_running:
+        elif event.type == pygame.KEYDOWN and state.is_running and not state.round_finished:
             # 如果事件类型为 `KEYDOWN`（键盘按键事件），且练习正在进行
             if event.key == pygame.K_RETURN:
                 # 如果按下的是回车键
@@ -206,8 +244,8 @@ while running:
     screen.blit(title_surface, title_rect)
     # 在屏幕上绘制标题
 
-    # 绘制当前句子
-    if state.current_sentence:
+    # 绘制当前句子（摘要模式下不繪製題目區）
+    if state.current_sentence and not state.round_finished:
         sentence_surface = font_sentence.render(f'"{state.current_sentence}"', True, (255, 255, 255))
         # 使用 `font_sentence` 字体渲染当前句子文本，颜色为白色，启用抗锯齿
         sentence_rect = sentence_surface.get_rect(center=(width // 2, 200))
@@ -216,27 +254,29 @@ while running:
         # 在屏幕上绘制当前句子
 
     # 绘制用户输入框
-    draw_input_text(state.user_input_text, state.current_english_sentence)
-    # 调用 `draw_input_text` 函数绘制用户输入框及当前英语句子
+    if not state.round_finished:
+        draw_input_text(state.user_input_text, state.current_english_sentence)
+        # 调用 `draw_input_text` 函数绘制用户输入框及当前英语句子
 
     # 绘制提示信息
-    tips_surface = font_tips.render("请用英文翻译句子", True, (255, 255, 255))
-    # 使用 `font_tips` 字体渲染提示信息文本，颜色为白色，启用抗锯齿
-    tips_rect = tips_surface.get_rect(center=(width // 2, 450))
-    # 获取文本矩形区域，并将其中心设置在屏幕下方的指定位置
-    screen.blit(tips_surface, tips_rect)
-    # 在屏幕上绘制提示信息
+    if not state.round_finished:
+        tips_surface = font_tips.render("请用英文翻译句子", True, (255, 255, 255))
+        # 使用 `font_tips` 字体渲染提示信息文本，颜色为白色，启用抗锯齿
+        tips_rect = tips_surface.get_rect(center=(width // 2, 450))
+        # 获取文本矩形区域，并将其中心设置在屏幕下方的指定位置
+        screen.blit(tips_surface, tips_rect)
+        # 在屏幕上绘制提示信息
 
-    # 绘制判定文字回饋（正確 / 接近 / 錯誤）
-    if state.last_verdict:
-        verdict_colors = {"正確": (40, 220, 80), "接近": (255, 200, 40), "錯誤": (255, 90, 90)}
-        verdict_color = verdict_colors.get(state.last_verdict, (255, 255, 255))
-        verdict_surface = font_tips.render(state.last_verdict, True, verdict_color)
-        verdict_rect = verdict_surface.get_rect(center=(width // 2, 410))
-        screen.blit(verdict_surface, verdict_rect)
+        # 绘制判定文字回饋（正確 / 接近 / 錯誤）
+        if state.last_verdict:
+            verdict_colors = {"正確": (40, 220, 80), "接近": (255, 200, 40), "錯誤": (255, 90, 90)}
+            verdict_color = verdict_colors.get(state.last_verdict, (255, 255, 255))
+            verdict_surface = font_tips.render(state.last_verdict, True, verdict_color)
+            verdict_rect = verdict_surface.get_rect(center=(width // 2, 410))
+            screen.blit(verdict_surface, verdict_rect)
 
     # 显示答案
-    if state.show_answer:
+    if state.show_answer and not state.round_finished:
         answer_surface = font_answer.render(f"答案: {state.current_answer}", True, (255, 255, 255))
         # 使用 `font_answer` 字体渲染答案文本，颜色为白色，启用抗锯齿
         answer_rect = answer_surface.get_rect(center=(width // 2, 500))
@@ -274,6 +314,30 @@ while running:
             state.is_running = True
             state.practice()
             speak(state.current_english_sentence)  # 朗读当前的英语句子
+
+    elif state.round_finished:
+        # 摘要畫面：統計數字與錯題複習入口
+        summary_title = font_title.render("練習結果", True, (255,255,255))
+        screen.blit(summary_title, (width//2 - summary_title.get_width()//2, 140))
+
+        summary_score = font_sentence.render(f"答對: {state.correct_num}　答錯: {state.incorrect_num}", True, (255,255,255))
+        screen.blit(summary_score, (width//2 - summary_score.get_width()//2, 270))
+
+        if state.errors:
+            summary_tips = font_tips.render(f"有 {len(state.errors)} 題錯題，練習錯題加強記憶！", True, (255,255,255))
+            screen.blit(summary_tips, (width//2 - summary_tips.get_width()//2, 340))
+            if draw_button(width//2 - 220, 400, "練習錯題", (255, 200, 40), (255, 255, 150)):
+                state.start_review()
+                speak(state.current_english_sentence)
+            if draw_button(width//2 + 70, 400, "重新開始", (255, 255, 255), (200, 200, 200)):
+                state.restart()
+                speak(state.current_english_sentence)
+        else:
+            summary_tips = font_tips.render("全部答對，太棒了！(≧▽≦)", True, (255,255,255))
+            screen.blit(summary_tips, (width//2 - summary_tips.get_width()//2, 340))
+            if draw_button(width//2 - 75, 400, "重新開始", (255, 255, 255), (200, 200, 200)):
+                state.restart()
+                speak(state.current_english_sentence)
 
     else:
         # 如果练习正在进行
