@@ -170,6 +170,13 @@
             color: var(--color-text-muted);
         }
 
+        /* 次要按鈕：沿用基礎按鈕樣式，明確標示語意層級 */
+        .btn-secondary {
+            background: var(--color-bg);
+            border-color: var(--color-border);
+            color: var(--color-text);
+        }
+
         .btn-danger {
             border-color: var(--color-danger);
             color: var(--color-danger);
@@ -417,7 +424,8 @@
             outline-offset: 2px;
         }
 
-        .upload-area p {
+        .upload-area .upload-hint {
+            display: block;
             margin-top: var(--space-2);
             font-size: 0.875rem;
             color: var(--color-text-muted);
@@ -459,6 +467,17 @@
         .btn-delete:hover:not(:disabled) { background: var(--color-danger-bg); }
 
         .no-file-message { color: var(--color-text-muted); }
+
+        /* 行內狀態訊息（取代 alert） */
+        .inline-message {
+            margin-top: var(--space-2);
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+            min-height: 1.25em;
+        }
+
+        .inline-message.is-error { color: var(--color-danger-text); }
+        .inline-message.is-success { color: var(--color-success-text); }
 
         /* ===================== 響應式 ===================== */
         @media (max-width: 480px) {
@@ -515,6 +534,7 @@
                         <select id="file-selector">
                             <option value="">-- 請選擇 JSON 檔案 --</option>
                         </select>
+                        <p class="inline-message" id="config-message" role="status" aria-live="polite"></p>
                     </div>
 
                     <div class="random-toggle">
@@ -601,6 +621,7 @@
 
                 <div class="error-list" id="error-list">
                     <h3>錯題列表</h3>
+                    <p class="inline-message" id="result-message" role="status" aria-live="polite"></p>
                     <div id="error-items"></div>
                 </div>
 
@@ -620,9 +641,11 @@
 
                 <label class="upload-area" id="upload-area" for="file-input">
                     <strong>點擊或拖放 JSON 檔案到此處上傳</strong>
-                    <p>支援格式：{"英文句子": "中文翻譯", …}</p>
+                    <span class="upload-hint">支援格式：{"英文句子": "中文翻譯", …}</span>
                     <input type="file" id="file-input" class="visually-hidden" accept=".json">
                 </label>
+
+                <p class="inline-message" id="upload-message" role="status" aria-live="polite"></p>
 
                 <p class="no-file-message" id="no-file-message">尚未上傳任何檔案</p>
 
@@ -657,7 +680,6 @@
         // 音频元素
         const rightSound = new Audio('./sound/right.mp3');
         const wrongSound = new Audio('./sound/wrong.wav');
-        const successSound = new Audio('./sound/success.mp3');
 
         // DOM元素
         const homePage = document.getElementById('home-page');
@@ -700,6 +722,18 @@
         const correctCountStat = document.getElementById('correct-count-stat');
         const incorrectCountStat = document.getElementById('incorrect-count-stat');
         const accuracyStat = document.getElementById('accuracy-stat');
+        const configMessage = document.getElementById('config-message');
+        const uploadMessage = document.getElementById('upload-message');
+        const resultMessage = document.getElementById('result-message');
+
+        // 行內狀態訊息（取代 alert）
+        function showInlineMessage(elem, text, type) {
+            if (!elem) return;
+            elem.textContent = text;
+            elem.classList.remove('is-error', 'is-success');
+            if (type === 'error') elem.classList.add('is-error');
+            if (type === 'success') elem.classList.add('is-success');
+        }
 
         // 初始化函数
         function init() {
@@ -820,7 +854,7 @@
         function startPractice() {
             const fileName = fileSelector.value;
             if (!fileName || !uploadedFiles[fileName]) {
-                alert('請先選擇學習文件');
+                showInlineMessage(configMessage, '請先選擇學習檔案', 'error');
                 return;
             }
 
@@ -846,18 +880,31 @@
             incorrectCountStat.textContent = incorrectCount;
             accuracyStat.textContent = `${accuracy}%`;
 
-            // 显示错题
+            // 显示错题（純文字渲染，內容來自上傳 JSON，不可用 innerHTML）
             errorItems.innerHTML = '';
             if (Object.keys(errors).length === 0) {
-                errorItems.innerHTML = '<p>沒有錯題 ٩(๑•̀ω•́๑)۶棒棒！</p>';
+                const empty = document.createElement('p');
+                empty.textContent = '沒有錯題 ٩(๑•̀ω•́๑)۶棒棒！';
+                errorItems.appendChild(empty);
             } else {
                 for (const [en, cn] of Object.entries(errors)) {
                     const errorItem = document.createElement('div');
                     errorItem.className = 'error-item';
-                    errorItem.innerHTML = `
-                        <p><strong>中文:</strong> ${cn}</p>
-                        <p><strong>英文:</strong> ${en}</p>
-                    `;
+
+                    const cnLine = document.createElement('p');
+                    const cnLabel = document.createElement('strong');
+                    cnLabel.textContent = '中文: ';
+                    cnLine.appendChild(cnLabel);
+                    cnLine.appendChild(document.createTextNode(cn));
+
+                    const enLine = document.createElement('p');
+                    const enLabel = document.createElement('strong');
+                    enLabel.textContent = '英文: ';
+                    enLine.appendChild(enLabel);
+                    enLine.appendChild(document.createTextNode(en));
+
+                    errorItem.appendChild(cnLine);
+                    errorItem.appendChild(enLine);
                     errorItems.appendChild(errorItem);
                 }
             }
@@ -866,7 +913,7 @@
         // 练习错题
         function practiceErrors() {
             if (Object.keys(errors).length === 0) {
-                alert('沒有錯題可以練習！ ٩(๑•̀ω•́๑)۶棒棒！');
+                showInlineMessage(resultMessage, '沒有錯題可以練習！ ٩(๑•̀ω•́๑)۶棒棒！', 'success');
                 return;
             }
 
@@ -927,8 +974,8 @@
         // 处理文件上传
         function handleFileUpload() {
             const file = fileInput.files[0];
-            if (!file || !file.name.endsWith('.json')) {
-                alert('请选择有效的JSON文件');
+            if (!file || !file.name.toLowerCase().endsWith('.json')) {
+                showInlineMessage(uploadMessage, '請選擇有效的 JSON 檔案', 'error');
                 return;
             }
 
@@ -940,16 +987,16 @@
                         throw new Error('無效的JSON格式，應為鍵值對對象');
                     }
 
-                    const fileName = file.name.replace('.json', '');
+                    const fileName = file.name.replace(/\.json$/i, '');
                     uploadedFiles[fileName] = content;
                     saveFilesToStorage();
                     renderFileList();
                     updateFileSelector();
 
-                    alert(`文件 "${fileName}" 上傳成功！`);
+                    showInlineMessage(uploadMessage, `檔案「${fileName}」上傳成功！`, 'success');
                     fileInput.value = '';
                 } catch (error) {
-                    alert('解析JSON文件時出錯: ' + error.message);
+                    showInlineMessage(uploadMessage, '解析 JSON 檔案時出錯：' + error.message, 'error');
                 }
             };
             reader.readAsText(file);
@@ -971,27 +1018,44 @@
             fileKeys.forEach(fileName => {
                 const fileItem = document.createElement('div');
                 fileItem.className = 'file-item';
-                fileItem.innerHTML = `
-                    <div class="file-name">${fileName}</div>
-                    <div class="file-actions">
-                        <button class="btn-select" data-file="${fileName}">選擇</button>
-                        <button class="btn-delete" data-file="${fileName}">刪除</button>
-                    </div>
-                `;
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'file-name';
+                nameDiv.textContent = fileName;  // 純文字渲染，檔名不可注入
+
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'file-actions';
+
+                const selectBtn = document.createElement('button');
+                selectBtn.type = 'button';
+                selectBtn.className = 'btn-select';
+                selectBtn.textContent = '選擇';
+                selectBtn.dataset.file = fileName;  // dataset 賦值自動轉義
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'btn-delete';
+                deleteBtn.textContent = '刪除';
+                deleteBtn.dataset.file = fileName;
+
+                actionsDiv.appendChild(selectBtn);
+                actionsDiv.appendChild(deleteBtn);
+                fileItem.appendChild(nameDiv);
+                fileItem.appendChild(actionsDiv);
                 fileList.appendChild(fileItem);
             });
 
             // 添加事件监听器
             document.querySelectorAll('.btn-select').forEach(btn => {
                 btn.addEventListener('click', (e) => {
-                    const fileName = e.target.getAttribute('data-file');
+                    const fileName = e.target.dataset.file;
                     fileSelector.value = fileName;
                 });
             });
 
             document.querySelectorAll('.btn-delete').forEach(btn => {
                 btn.addEventListener('click', (e) => {
-                    const fileName = e.target.getAttribute('data-file');
+                    const fileName = e.target.dataset.file;
                     if (confirm(`确定要刪除 "${fileName}" 嗎？`)) {
                         delete uploadedFiles[fileName];
                         saveFilesToStorage();
@@ -1005,7 +1069,7 @@
         // 更新文件选择器
         function updateFileSelector() {
             const currentValue = fileSelector.value;
-            fileSelector.innerHTML = '<option value="">-- 請選擇JSON文件 --</option>';
+            fileSelector.innerHTML = '<option value="">-- 請選擇 JSON 檔案 --</option>';
 
             Object.keys(uploadedFiles).forEach(fileName => {
                 const option = document.createElement('option');
