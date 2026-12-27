@@ -20,8 +20,9 @@ width, height = 800, 600
 screen = pygame.display.set_mode((width, height))
 # 加载并设置背景图片
 image = pygame.transform.scale(pygame.image.load("photo/stones.jpg").convert(), (width, height))
-# 设置窗口标题
-pygame.display.set_caption("英文单词练习")
+# 设置窗口标题（全程唯一）
+WINDOW_TITLE = "英文單字練習"
+pygame.display.set_caption(WINDOW_TITLE)
 
 # 初始化字体样式和大小
 font_title = pygame.font.SysFont("SimHei", 60)  # 标题字体
@@ -53,6 +54,7 @@ class PracticeState:
         self.current_answer = None  # 当前正确答案
         self.user_input_text = ""  # 用户输入的答案
         self.show_answer = False  # 是否显示答案
+        self.last_verdict = None  # 最近一次判定結果（正確 / 接近 / 錯誤）
 
     def practice(self):
         """开始新的练习题目"""
@@ -64,17 +66,19 @@ class PracticeState:
         self.current_sentence = english_sentence[self.current_answer]
         self.user_input_text = ""  # 清空用户输入
         self.show_answer = False  # 隐藏答案
+        self.last_verdict = None  # 清除上一題的判定文字
         self.question_num += 1  # 问题计数加一
 
     def check_answer(self, answer):
-        """检查用户答案是否正确；正確與接近皆算答對，錯誤才進錯題"""
+        """检查用户答案是否正确；正確與接近皆算答對，錯誤才進錯題。
+        只負責判定與計數，前進下一題由外層事件處理統一呼叫。"""
         verdict, _similarity = judge(answer, self.current_answer)
+        self.last_verdict = verdict  # 記錄判定，供畫面顯示
 
         if verdict in ("正確", "接近"):
             self.correct_num += 1
             right_sound.play()  # 播放正确音效
             time.sleep(1)  # 等待一秒
-            self.practice()  # 进入下一题
             return True
         else:
             self.incorrect_num += 1
@@ -195,7 +199,7 @@ while running:
     screen.blit(image, (0, 0))  # 在屏幕上绘制背景图片
 
     # 绘制标题
-    title_surface = font_title.render("英文单词练习", True, (255, 255, 255))
+    title_surface = font_title.render(WINDOW_TITLE, True, (255, 255, 255))
     # 使用 `font_title` 字体渲染标题文本，颜色为白色，启用抗锯齿
     title_rect = title_surface.get_rect(center=(width // 2, 100))
     # 获取文本矩形区域，并将其中心设置在屏幕上方的指定位置
@@ -223,6 +227,14 @@ while running:
     screen.blit(tips_surface, tips_rect)
     # 在屏幕上绘制提示信息
 
+    # 绘制判定文字回饋（正確 / 接近 / 錯誤）
+    if state.last_verdict:
+        verdict_colors = {"正確": (40, 220, 80), "接近": (255, 200, 40), "錯誤": (255, 90, 90)}
+        verdict_color = verdict_colors.get(state.last_verdict, (255, 255, 255))
+        verdict_surface = font_tips.render(state.last_verdict, True, verdict_color)
+        verdict_rect = verdict_surface.get_rect(center=(width // 2, 410))
+        screen.blit(verdict_surface, verdict_rect)
+
     # 显示答案
     if state.show_answer:
         answer_surface = font_answer.render(f"答案: {state.current_answer}", True, (255, 255, 255))
@@ -240,7 +252,7 @@ while running:
         screen.blit(image, (0,0))
 
         # 标题
-        title = font_title.render("英文口语练习", True, (255,255,255))
+        title = font_title.render(WINDOW_TITLE, True, (255,255,255))
         screen.blit(title, (width//2 - title.get_width()//2, 100))
 
         # 功能介绍
