@@ -13,21 +13,14 @@ import json
 import pygame
 import os
 import pyttsx3
-import re
 import random
 import difflib
 import time
 from typing import Dict, Tuple
+from judge import normalize, judge, SIMILARITY_THRESHOLD
 
 # ===================== 可自定义参数区域 =====================
-# 缩写词与全称映射字典 - 可自行添加更多缩写
-ABBREVIATION_MAPPING = {
-    "it's": "it is", "can't": "cannot", "won't": "will not",
-    "i'm": "i am", "you're": "you are", "they're": "they are",
-    "we're": "we are", "don't": "do not", "didn't": "did not",
-    "doesn't": "does not", "i'll": "I will", "what's": "what is",
-    "I'd": "I would", "how's": "how is"
-}
+# 缩写词与全称映射表已移至 judge.ABBREVIATIONS，由所有介面共用
 
 # 语音设置
 VOICE_SETTINGS = {
@@ -59,19 +52,6 @@ COLORS = {
     'almost': "\033[35;1m"  # 差一点-紫色
 }
 # ===================== 可自定义参数区域结束 =====================
-
-def expand_abbreviations(text: str) -> str:
-    """扩展文本中的缩写为完整形式
-
-    Args:
-        text: 需要处理的文本
-
-    Returns:
-        处理后的文本，所有已知缩写已被替换为完整形式
-    """
-    for abbr, full in ABBREVIATION_MAPPING.items():
-        text = text.replace(abbr, full)
-    return text
 
 def load_json_file(file_path: str) -> Dict[str, str]:
     """加载包含练习句子的JSON文件
@@ -140,28 +120,6 @@ def speak(engine: pyttsx3.Engine, text: str) -> None:
     """
     engine.say(text)
     engine.runAndWait()
-
-def normalize_text(text: str) -> str:
-    """规范化用户输入的文本以便比较
-
-    处理步骤:
-    1. 移除非字母数字字符(保留空格和撇号)
-    2. 转换为小写
-    3. 扩展缩写
-    4. 移除所有空格
-
-    Args:
-        text: 要规范化的文本
-
-    Returns:
-        规范化后的文本
-    """
-    # 移除非字母数字字符(保留空格和撇号)
-    cleaned = re.sub(r"[^\w\s'']", "", text)
-    # 转换为小写并扩展缩写
-    normalized = expand_abbreviations(cleaned.lower())
-    # 移除所有空格
-    return normalized.replace(" ", "")
 
 def print_result(correct_count: int, wrong_count: int) -> None:
     """打印练习结果统计
@@ -250,22 +208,19 @@ def review_wrong_questions(wrong_answers: Dict[str, str],
                 print(f"{COLORS['prompt']}退出複習模式{COLORS['reset']}")
                 return
 
-            # 规范化答案并比较
-            normalized_user = normalize_text(user_answer)
-            normalized_correct = normalize_text(english)
-            similarity = difflib.SequenceMatcher(None, normalized_user, normalized_correct).ratio()
-
-            if similarity > PRACTICE_SETTINGS['similarity_threshold']:
+            # 判題：正確 / 接近 / 錯誤
+            verdict, similarity = judge(user_answer, english, SIMILARITY_THRESHOLD)
+            if verdict == "正確":
                 right_sound.play()
                 print(f"{COLORS['correct']}————翻譯正確😊{COLORS['reset']}")
                 del remaining_questions[english]
-            elif similarity >= PRACTICE_SETTINGS['similarity_threshold']:
-              right_sound.play()
-              print(f"{COLORS['almost']}————差一點哦😅{COLORS['reset']}")
-              # 输出提示：高亮缺少的字母
-              highlighted = highlight_letter_differences(user_answer.lower(), english.lower())
-              print(f"{COLORS['prompt']}提示: {COLORS['reset']}{highlighted}")
-              del remaining_questions[english]
+            elif verdict == "接近":
+                right_sound.play()
+                print(f"{COLORS['correct']}————接近😅{COLORS['reset']}")
+                # 輸出提示：高亮差異字母
+                highlighted = highlight_letter_differences(user_answer.lower(), english.lower())
+                print(f"{COLORS['prompt']}提示: {COLORS['reset']}{highlighted}")
+                del remaining_questions[english]
             else:
                 wrong_sound.play()
                 print(f"{COLORS['wrong']}————翻譯錯誤😡{COLORS['reset']}")
@@ -327,20 +282,17 @@ def practice_session(sentences: Dict[str, str],
             quit_early = True
             break
 
-        # 规范化答案并比较
-        normalized_user = normalize_text(user_answer)
-        normalized_correct = normalize_text(english)
-        similarity = difflib.SequenceMatcher(None, normalized_user, normalized_correct).ratio()
-
-        if similarity == 1:
+        # 判題：正確 / 接近 / 錯誤
+        verdict, similarity = judge(user_answer, english, SIMILARITY_THRESHOLD)
+        if verdict == "正確":
             correct_count += 1
             right_sound.play()
             print(f"{COLORS['correct']}————翻譯正確😊{COLORS['reset']}")
-        elif similarity >= PRACTICE_SETTINGS['similarity_threshold']:
+        elif verdict == "接近":
             correct_count += 1
             right_sound.play()
-            print(f"{COLORS['almost']}————差一點哦😅{COLORS['reset']}")
-            # 输出提示：高亮缺少的字母
+            print(f"{COLORS['correct']}————接近😅{COLORS['reset']}")
+            # 輸出提示：高亮差異字母
             highlighted = highlight_letter_differences(user_answer.lower(), english.lower())
             print(f"{COLORS['prompt']}提示: {COLORS['reset']}{highlighted}")
         else:

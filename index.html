@@ -1,619 +1,642 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" sizes="512x512" type="image/png" href="image/icon.jpg">
+    <link rel="icon" type="image/jpeg" href="image/icon.jpg">
 
     <title>英語口語練習系統</title>
     <style>
-        * {
+        /* ===================== 設計 token ===================== */
+        :root {
+            /* 色彩：單一主色 + 語意色，全部通過 4.5:1（控制項邊框 3:1） */
+            --color-bg: #ffffff;
+            --color-muted-bg: #f5f5f4;
+            --color-text: #111111;
+            --color-text-muted: #57534e;
+            --color-border: #949494;
+            --color-divider: #e5e5e5;
+            --color-primary: #1d4ed8;
+            --color-primary-hover: #1e40af;
+            --color-on-primary: #ffffff;
+            --color-success: #15803d;
+            --color-success-bg: #f0fdf4;
+            --color-success-text: #14532d;
+            --color-danger: #c0392b;
+            --color-danger-bg: #fef2f2;
+            --color-danger-text: #7f1d1d;
+
+            --color-warning: #b45309;
+            --color-warning-bg: #fffbeb;
+            --color-warning-text: #78350f;
+            --color-focus: #1d4ed8;
+
+            /* 間距：4/8pt 系統 */
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-6: 24px;
+            --space-8: 32px;
+            --space-12: 48px;
+
+            --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            --radius: 2px;
+            --container-max: 720px;
+            --transition: 150ms ease-out;
+        }
+
+        /* ===================== 基礎 ===================== */
+        *, *::before, *::after {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Microsoft YaHei', sans-serif;
         }
 
         body {
-            background: linear-gradient(135deg, #6e8efb, #a777e3);
-            color: #333;
+            margin: 0;
+            background: var(--color-bg);
+            color: var(--color-text);
+            font-family: var(--font-sans);
+            font-size: 16px;
             line-height: 1.6;
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
         }
 
+        h1, h2, h3 {
+            margin: 0;
+            line-height: 1.3;
+            font-weight: 700;
+        }
+
+        h1 { font-size: 1.75rem; }
+        h2 { font-size: 1.25rem; margin-bottom: var(--space-6); }
+        h3 { font-size: 1rem; margin-bottom: var(--space-3); }
+
+        p { margin: 0; }
+
+        :focus-visible {
+            outline: 2px solid var(--color-focus);
+            outline-offset: 2px;
+        }
+
+        .hidden { display: none; }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .skip-link:focus {
+            position: static;
+            display: inline-block;
+            margin-bottom: var(--space-4);
+        }
+
+        /* ===================== 版面 ===================== */
         .container {
             width: 100%;
-            max-width: 1000px;
-            min-width: 700px;
-            height: 100%;
-            max-height: 700px;
-            min-height: 500px;
-            margin: auto;
-            background: white;
-            border-radius: 30px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
+            max-width: var(--container-max);
+            margin: 0 auto;
+            padding: var(--space-8) var(--space-4) var(--space-12);
         }
 
         header {
-            background: linear-gradient(to right, #4a6cf7, #6a82fb);
-            color: white;
-            padding: 20px;
-            text-align: center;
+            border-bottom: 2px solid var(--color-text);
+            padding-bottom: var(--space-4);
+            margin-bottom: var(--space-8);
         }
 
-        h1 {
-            font-size: 28px;
-            margin-bottom: 10px;
+        header p {
+            color: var(--color-text-muted);
+            margin-top: var(--space-1);
         }
 
-        .page {
-            display: none;
-            padding: 20px;
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .lede {
+            color: var(--color-text-muted);
+            margin-bottom: var(--space-6);
         }
 
-        .page.active {
-            display: block;
-        }
-
-        .header-with-link {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .header-with-link h2 {
-            margin: 0;
-        }
-
-        .btn-link {
-            padding: 6px 12px;
-            background: #007bff;
-            color: #fff;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 14px;
-            transition: background 0.2s;
-        }
-
-        .btn-link:hover {
-            background: #0056b3;
-        }
-
-
-        .upload-area {
-            border: 2px dashed #3498db;
-            border-radius: 8px;
-            padding: 30px;
-            text-align: center;
-            margin-bottom: 20px;
-            background: #f8fafc;
+        /* ===================== 按鈕 ===================== */
+        button {
+            font: inherit;
+            min-height: 44px;
+            padding: var(--space-3) var(--space-6);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-bg);
+            color: var(--color-text);
             cursor: pointer;
-            transition: all 0.3s;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
         }
 
-        .upload-area:hover {
-            background: #e8f4fd;
+        button:hover:not(:disabled) { background: var(--color-muted-bg); }
+        button:active:not(:disabled) { background: #e7e5e4; }
+
+        button:disabled {
+            background: var(--color-bg);
+            border-color: var(--color-divider);
+            color: var(--color-text-muted);
+            cursor: not-allowed;
         }
 
-        .upload-area p {
-            margin-top: 10px;
-            color: #7f8c8d;
+        .btn-primary {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            color: var(--color-on-primary);
         }
 
-        .file-list {
-            margin-top: 20px;
+        .btn-primary:hover:not(:disabled),
+        .btn-primary:active:not(:disabled) {
+            background: var(--color-primary-hover);
+            border-color: var(--color-primary-hover);
         }
 
-        .file-item {
-            padding: 15px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #f9f9f9;
+        .btn-primary:disabled {
+            background: var(--color-bg);
+            border-color: var(--color-divider);
+            color: var(--color-text-muted);
         }
 
-        .file-name {
-            font-weight: bold;
+        .btn-danger {
+            border-color: var(--color-danger);
+            color: var(--color-danger);
         }
 
-        .file-actions button {
-            margin-left: 10px;
-            padding: 5px 10px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        .btn-select {
-            background: #2ecc71;
-            color: white;
-        }
-
-        .btn-delete {
-            background: #e74c3c;
-            color: white;
+        .btn-danger:hover:not(:disabled),
+        .btn-danger:active:not(:disabled) {
+            background: var(--color-danger-bg);
         }
 
         .btn-container {
             display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin: 20px 0;
-        }
-
-        button {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: all 0.3s;
-        }
-
-        .btn-primary {
-            background: #3498db;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #2980b9;
-        }
-
-        .btn-secondary {
-            background: #9b59b6;
-            color: white;
-        }
-
-        .btn-secondary:hover {
-            background: #8e44ad;
-        }
-
-        .btn-success {
-            background: #2ecc71;
-            color: white;
-        }
-
-        .btn-success:hover {
-            background: #27ae60;
-        }
-
-        .btn-danger {
-            background: #e74c3c;
-            color: white;
-        }
-
-        .btn-danger:hover {
-            background: #c0392b;
-        }
-
-        .settings {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 8px;
-        }
-
-        .settings h3 {
-            margin-bottom: 10px;
-            color: #2c3e50;
-        }
-
-        .settings label {
-            display: block;
-            margin-bottom: 8px;
-        }
-
-        .settings select {
-            padding: 8px;
-            border-radius: 4px;
-            border: 1px solid #ddd;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        .status-bar {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            padding: 10px;
-            background: #f1f8ff;
-            border-radius: 8px;
-        }
-
-        .question-container {
-            margin-bottom: 25px;
-            text-align: center;
-        }
-
-        .chinese-question {
-            font-size: 22px;
-            color: #3498db;
-            margin-bottom: 15px;
-            font-weight: bold;
-        }
-
-        .input-container {
-            margin-bottom: 20px;
-        }
-
-        input[type="text"] {
-            width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #ddd;
-            border-radius: 6px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
-
-        input[type="text"]:focus {
-            border-color: #3498db;
-            outline: none;
-        }
-
-        .feedback {
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .correct {
-            background: #d4edda;
-            color: #155724;
-        }
-
-        .incorrect {
-            background: #f8d7da;
-            color: #721c24;
-        }
-
-        .progress-bar {
-            height: 10px;
-            background: #ecf0f1;
-            border-radius: 5px;
-            margin-bottom: 15px;
-            overflow: hidden;
-        }
-
-        .progress {
-            height: 100%;
-            background: #3498db;
-            border-radius: 5px;
-            transition: width 0.3s;
-        }
-
-        .error-list {
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-        }
-
-        .error-list {
-            margin-top: 30px;
-            padding-top: 15px;       /* 減少 padding，版面更緊湊 */
-            border-top: 1px solid #eee;
-            font-family: Arial, sans-serif;
-        }
-
-        #error-list {
-            max-height: 300px;
-            overflow-y: auto;
-            padding: 12px 15px;      /* 左右留白更舒適 */
-            border: 1px solid #ddd;
-            border-radius: 10px;     /* 更圓潤一點 */
-            background: #fff;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.05); /* 加點陰影，區塊更立體 */
-            scrollbar-width: thin;   /* FireFox 窄滾動條 */
-            scrollbar-color: #ccc #f9f9f9;
-        }
-
-
-        /* 自訂 Chrome 滾動條 */
-        #error-list::-webkit-scrollbar {
-            width: 6px;
-        }
-        #error-list::-webkit-scrollbar-thumb {
-            background: #bbb;
-            border-radius: 3px;
-        }
-        #error-list::-webkit-scrollbar-thumb:hover {
-            background: #888;
-        }
-
-        .error-item {
-            padding: 10px 12px;
-            margin-bottom: 10px;
-            background: #fff8e1;         /* 顏色更柔和 */
-            border-radius: 6px;
-            border-left: 4px solid #ffc107;
-            transition: background 0.2s; /* 滑鼠移上時有點互動感 */
-        }
-
-        .error-item:hover {
-            background: #ffecb3;
-        }
-
-        .stats-container {
-            display: flex;
-            justify-content: space-around;
-            margin: 20px 0;
-        }
-
-        .stat-card {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            flex: 1;
-            margin: 0 10px;
-        }
-
-        .stat-value {
-            font-size: 24px;
-            font-weight: bold;
-            color: #3498db;
-        }
-
-        .stat-label {
-            font-size: 14px;
-            color: #6c757d;
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        /* 随机顺序开关样式 */
-        .random-toggle {
-            display: flex;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .toggle-switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 30px;
-            margin-right: 10px;
-        }
-
-        .toggle-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .toggle-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: .4s;
-            border-radius: 30px;
-        }
-
-        .toggle-slider:before {
-            position: absolute;
-            content: "";
-            height: 22px;
-            width: 22px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
-
-        input:checked + .toggle-slider {
-            background-color: #3498db;
-        }
-
-        input:checked + .toggle-slider:before {
-            transform: translateX(30px);
-        }
-
-        .toggle-label {
-            font-weight: 500;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            margin-top: var(--space-6);
         }
 
         .home-buttons {
             display: flex;
             flex-direction: column;
-            gap: 15px;
-            margin-top: 30px;
+            gap: var(--space-3);
+            max-width: 320px;
         }
 
-        .home-btn {
-            padding: 15px;
-            font-size: 18px;
+        /* ===================== 表單 ===================== */
+        .field { margin-bottom: var(--space-4); }
+
+        .field label,
+        .field-label {
+            display: block;
+            margin-bottom: var(--space-2);
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        select,
+        input[type="text"] {
+            width: 100%;
+            min-height: 44px;
+            padding: var(--space-3);
+            font: inherit;
+            color: var(--color-text);
+            background: var(--color-bg);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        input[type="text"]:disabled {
+            background: var(--color-muted-bg);
+            color: var(--color-text-muted);
+        }
+
+        .settings {
+            border-top: 1px solid var(--color-divider);
+            padding-top: var(--space-6);
+        }
+
+        /* 開關：原生 checkbox，鍵盤可用、保有可及名稱 */
+        .random-toggle {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            min-height: 44px;
+            margin-bottom: var(--space-4);
+        }
+
+        .switch {
+            appearance: none;
+            -webkit-appearance: none;
+            flex-shrink: 0;
+            width: 48px;
+            height: 28px;
+            margin: 0;
+            border: 1px solid var(--color-border);
+            border-radius: 999px;
+            background: var(--color-muted-bg);
+            cursor: pointer;
+            position: relative;
+            transition: background-color var(--transition), border-color var(--transition);
+        }
+
+        .switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--color-text-muted);
+            transition: transform var(--transition), background-color var(--transition);
+        }
+
+        .switch:checked {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+        }
+
+        .switch:checked::after {
+            transform: translateX(20px);
+            background: var(--color-on-primary);
+        }
+
+        .toggle-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* ===================== 練習頁 ===================== */
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-6);
+            padding-bottom: var(--space-3);
+            margin-bottom: var(--space-4);
+            border-bottom: 1px solid var(--color-divider);
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+        }
+
+        .status-bar span {
+            color: var(--color-text);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: var(--color-divider);
+            margin-bottom: var(--space-6);
+        }
+
+        .progress {
+            height: 100%;
+            width: 0;
+            background: var(--color-primary);
+            transition: width var(--transition);
+        }
+
+        .question-container { margin-bottom: var(--space-6); }
+
+        .chinese-question {
+            font-size: 1.375rem;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .input-container { margin-bottom: var(--space-6); }
+
+        .feedback {
+            padding: var(--space-3) var(--space-4);
+            margin-top: var(--space-6);
+            border-left: 4px solid var(--color-border);
+            font-weight: 600;
+        }
+
+        .feedback.correct {
+            border-color: var(--color-success);
+            background: var(--color-success-bg);
+            color: var(--color-success-text);
+        }
+
+        .feedback.incorrect {
+            border-color: var(--color-danger);
+            background: var(--color-danger-bg);
+            color: var(--color-danger-text);
+        }
+
+        .feedback.close {
+            border-color: var(--color-warning);
+            background: var(--color-warning-bg);
+            color: var(--color-warning-text);
+        }
+
+        /* ===================== 結果頁 ===================== */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-8);
+        }
+
+        .stat-card {
+            border-top: 2px solid var(--color-text);
+            padding-top: var(--space-3);
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+        }
+
+        .error-list { margin-top: var(--space-8); }
+
+        .error-item {
+            padding: var(--space-3) 0;
+            border-bottom: 1px solid var(--color-divider);
+        }
+
+        /* ===================== 檔案管理 ===================== */
+        .header-with-link {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .header-with-link h2 { margin-bottom: 0; }
+
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            color: var(--color-primary);
+            text-decoration: underline;
+        }
+
+        .upload-area {
+            display: block;
+            padding: var(--space-8) var(--space-4);
+            border: 1px dashed var(--color-border);
+            border-radius: var(--radius);
+            text-align: center;
+            cursor: pointer;
+            transition: background-color var(--transition), border-color var(--transition);
+        }
+
+        .upload-area:hover,
+        .upload-area.is-dragover {
+            background: var(--color-muted-bg);
+            border-color: var(--color-primary);
+        }
+
+        .upload-area:focus-within {
+            outline: 2px solid var(--color-focus);
+            outline-offset: 2px;
+        }
+
+        .upload-area p {
+            margin-top: var(--space-2);
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+        }
+
+        .file-list { margin-top: var(--space-6); }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-4);
+            padding: var(--space-3) 0;
+            border-bottom: 1px solid var(--color-divider);
+        }
+
+        .file-name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .file-actions {
+            display: flex;
+            flex-shrink: 0;
+            gap: var(--space-2);
+        }
+
+        .btn-select,
+        .btn-delete {
+            min-height: 44px;
+            padding: var(--space-2) var(--space-4);
+        }
+
+        .btn-delete {
+            border-color: var(--color-danger);
+            color: var(--color-danger);
+        }
+
+        .btn-delete:hover:not(:disabled) { background: var(--color-danger-bg); }
+
+        .no-file-message { color: var(--color-text-muted); }
+
+        /* ===================== 響應式 ===================== */
+        @media (max-width: 480px) {
+            .container {
+                padding: var(--space-6) var(--space-4) var(--space-8);
+            }
+
+            .btn-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn-container button { width: 100%; }
+            .home-buttons { max-width: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
+        <a class="skip-link" href="#main">跳到主要內容</a>
+
         <header>
             <h1>英語口語練習系統</h1>
             <p>提升你的英語口語能力</p>
         </header>
 
-        <!-- 首页 -->
-        <div class="page active" id="home-page">
-            <div style="text-align: center; padding: 30px 0;">
+        <main id="main">
+            <!-- 首頁 -->
+            <div class="page active" id="home-page">
                 <h2>歡迎使用英語口語練習系統</h2>
-                <p>選擇您要的操作</p>
+                <p class="lede">選擇你要的操作</p>
 
                 <div class="home-buttons">
-                    <button class="btn-primary home-btn" id="start-btn">開始練習</button>
-                    <button class="btn-secondary home-btn" id="manage-btn">管理文件</button>
+                    <button type="button" class="btn-primary" id="start-btn">開始練習</button>
+                    <button type="button" class="btn-secondary" id="manage-btn">管理檔案</button>
                 </div>
             </div>
-        </div>
 
-        <!-- 配置页 -->
-        <div class="page" id="config-page">
-            <h2>練習配置</h2>
+            <!-- 配置頁 -->
+            <div class="page" id="config-page">
+                <h2>練習配置</h2>
 
-            <div class="settings">
-                <h3>設置</h3>
-                <label>
-                    選擇學習內容:
-                    <select id="file-selector">
-                        <option value="">-- 請選擇JSON文件 --</option>
-                    </select>
+                <div class="settings">
+                    <div class="field">
+                        <label for="file-selector">學習內容</label>
+                        <select id="file-selector">
+                            <option value="">-- 請選擇 JSON 檔案 --</option>
+                        </select>
+                    </div>
+
+                    <div class="random-toggle">
+                        <input type="checkbox" class="switch" id="random-toggle">
+                        <label class="toggle-label" for="random-toggle">隨機順序</label>
+                    </div>
+
+                    <div class="field">
+                        <label for="speed">語速</label>
+                        <select id="speed">
+                            <option value="0.8">慢</option>
+                            <option value="1" selected>正常</option>
+                            <option value="1.2">快</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="voice">音色</label>
+                        <select id="voice"></select>
+                    </div>
+                </div>
+
+                <div class="btn-container">
+                    <button type="button" class="btn-primary" id="start-practice-btn">開始練習</button>
+                    <button type="button" class="btn-secondary" id="back-to-home-btn">返回首頁</button>
+                </div>
+            </div>
+
+            <!-- 練習頁 -->
+            <div class="page" id="practice-page">
+                <h2>英語口語練習</h2>
+
+                <div class="status-bar">
+                    <div>總題數 <span id="total-questions">0</span></div>
+                    <div>正確 <span id="correct-count">0</span></div>
+                    <div>錯誤 <span id="incorrect-count">0</span></div>
+                </div>
+
+                <div class="progress-bar" aria-hidden="true">
+                    <div class="progress" id="progress-bar"></div>
+                </div>
+
+                <div class="question-container">
+                    <p class="chinese-question" id="chinese-question">請先選擇學習檔案</p>
+                </div>
+
+                <div class="input-container">
+                    <label class="field-label" for="answer-input">英文翻譯</label>
+                    <input type="text" id="answer-input" placeholder="例如：How are you?" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+                </div>
+
+                <div class="btn-container">
+                    <button type="button" class="btn-secondary" id="btn-sound" disabled>播放語音</button>
+                    <button type="button" class="btn-primary" id="btn-submit" disabled>提交</button>
+                    <button type="button" class="btn-primary" id="btn-next" disabled>下一題</button>
+                    <button type="button" class="btn-danger" id="btn-quit">退出</button>
+                </div>
+
+                <div class="feedback hidden" id="feedback" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- 結果頁 -->
+            <div class="page" id="result-page">
+                <h2>練習結果</h2>
+
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-questions-stat">0</div>
+                        <div class="stat-label">總題數</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="correct-count-stat">0</div>
+                        <div class="stat-label">正確</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="incorrect-count-stat">0</div>
+                        <div class="stat-label">錯誤</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="accuracy-stat">0%</div>
+                        <div class="stat-label">正確率</div>
+                    </div>
+                </div>
+
+                <div class="error-list" id="error-list">
+                    <h3>錯題列表</h3>
+                    <div id="error-items"></div>
+                </div>
+
+                <div class="btn-container">
+                    <button type="button" class="btn-primary" id="practice-errors-btn">練習錯題</button>
+                    <button type="button" class="btn-secondary" id="restart-btn">重新開始</button>
+                    <button type="button" class="btn-secondary" id="back-to-home-btn-2">返回首頁</button>
+                </div>
+            </div>
+
+            <!-- 檔案管理頁 -->
+            <div class="page" id="manage-page">
+                <div class="header-with-link">
+                    <h2>檔案管理</h2>
+                    <a class="btn-link" href="https://filesys.ntubbirc.ggff.net/share/sQCtHNMc" target="_blank" rel="noopener noreferrer">取得 JSON 檔案</a>
+                </div>
+
+                <label class="upload-area" id="upload-area" for="file-input">
+                    <strong>點擊或拖放 JSON 檔案到此處上傳</strong>
+                    <p>支援格式：{"英文句子": "中文翻譯", …}</p>
+                    <input type="file" id="file-input" class="visually-hidden" accept=".json">
                 </label>
 
-                <div class="random-toggle">
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="random-toggle">
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="toggle-label">隨機順序</span>
-                </div>
+                <p class="no-file-message" id="no-file-message">尚未上傳任何檔案</p>
 
-                <label>
-                    語速:
-                    <select id="speed">
-                        <option value="0.8">慢</option>
-                        <option value="1" selected>正常</option>
-                        <option value="1.2">快</option>
-                    </select>
-                </label>
-                <label>
-                    音色:
-                    <select id="voice">
-                    </select>
-                </label>
-            </div>
+                <div class="file-list" id="file-list"></div>
 
-            <div class="btn-container">
-                <button class="btn-success" id="start-practice-btn">開始練習</button>
-                <button class="btn-danger" id="back-to-home-btn">返回首頁</button>
-            </div>
-        </div>
-
-        <!-- 练习页 -->
-        <div class="page" id="practice-page">
-            <h2>英語口語練習</h2>
-
-            <div class="status-bar">
-                <div>總題數: <span id="total-questions">0</span></div>
-                <div>正確: <span id="correct-count" style="color: #27ae60;">0</span></div>
-                <div>錯誤: <span id="incorrect-count" style="color: #e74c3c;">0</span></div>
-            </div>
-
-            <div class="progress-bar">
-                <div class="progress" id="progress-bar"></div>
-            </div>
-
-            <div class="question-container">
-                <div class="chinese-question" id="chinese-question">請先選擇學習文件</div>
-            </div>
-
-            <div class="input-container">
-                <input type="text" id="answer-input" placeholder="請輸入英文翻譯..." disabled>
-            </div>
-
-            <div class="btn-container">
-                <button class="btn-secondary" id="btn-sound" disabled>播放語音</button>
-                <button class="btn-primary" id="btn-submit" disabled>提交</button>
-                <button class="btn-success" id="btn-next" disabled>下一題</button>
-                <button class="btn-danger" id="btn-quit">退出</button>
-            </div>
-
-            <div class="feedback hidden" id="feedback"></div>
-        </div>
-
-        <!-- 退出頁 -->
-        <div class="page" id="result-page">
-            <h2>練習結果</h2>
-
-            <div class="stats-container">
-                <div class="stat-card">
-                    <div class="stat-value" id="total-questions-stat">0</div>
-                    <div class="stat-label">總題數</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="correct-count-stat">0</div>
-                    <div class="stat-label">正确</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="incorrect-count-stat">0</div>
-                    <div class="stat-label">錯誤</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="accuracy-stat">0%</div>
-                    <div class="stat-label">正確率</div>
+                <div class="btn-container">
+                    <button type="button" class="btn-secondary" id="back-to-home-btn-3">返回首頁</button>
                 </div>
             </div>
-
-            <div class="error-list" id="error-list">
-                <h3>錯題列表</h3>
-                <div id="error-items"></div>
-            </div>
-
-            <div class="btn-container">
-                <button class="btn-success" id="practice-errors-btn">練習錯題</button>
-                <button class="btn-primary" id="restart-btn">重新開始</button>
-                <button class="btn-danger" id="back-to-home-btn-2">返回首頁</button>
-            </div>
-        </div>
-
-        <!-- 文件管理页 -->
-        <div class="page" id="manage-page">
-            <div class="header-with-link">
-                <h2>文件管理</h2>
-                <a href="https://filesys.ntubbirc.ggff.net/share/sQCtHNMc" target="_blank" class="btn-link">
-                    獲取 JSON 文件
-                </a>
-            </div>
-
-            <div class="upload-area" id="upload-area">
-                <h3>點擊或拖放JSON文件到此處上傳</h3>
-                <p>支持的格式: {"英文句子": "中文翻譯", ...}</p>
-                <input type="file" id="file-input" accept=".json" style="display: none;">
-            </div>
-
-            <div class="file-list" id="file-list">
-                <div class="no-file-message" id="no-file-message">尚未上傳任何文件</div>
-            </div>
-
-            <div class="btn-container">
-                <button class="btn-primary" id="back-to-home-btn-3">返回首頁</button>
-            </div>
-        </div>
+        </main>
     </div>
 
+    <script src="judge.js"></script>
     <script>
-        // 缩写映射
-        const abbreviationMapping = {
-            "it's": "it is",
-            "can't": "cannot",
-            "won't": "will not",
-            "i'm": "i am",
-            "you're": "you are",
-            "they're": "they are",
-            "we're": "we are",
-            "don't": "do not",
-            "didn't": "did not",
-            "doesn't": "does not",
-            "i'll": "i will",
-            "what's": "what is",
-            "i'd": "i would",
-            "how's": "how is"
-        };
 
         // 全局变量
         let currentQuestion = {};
@@ -725,19 +748,18 @@
             // 随机顺序开关事件
             randomToggle.addEventListener('change', toggleRandomOrder);
 
-            // 文件上传相关事件
-            uploadArea.addEventListener('click', () => fileInput.click());
+            // 文件上传相关事件（#upload-area 是 <label for="file-input">，点击由浏览器原生触发）
             fileInput.addEventListener('change', handleFileUpload);
             uploadArea.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                uploadArea.style.background = '#e3f2fd';
+                uploadArea.classList.add('is-dragover');
             });
             uploadArea.addEventListener('dragleave', () => {
-                uploadArea.style.background = '#f8fafc';
+                uploadArea.classList.remove('is-dragover');
             });
             uploadArea.addEventListener('drop', (e) => {
                 e.preventDefault();
-                uploadArea.style.background = '#f8fafc';
+                uploadArea.classList.remove('is-dragover');
                 if (e.dataTransfer.files.length) {
                     fileInput.files = e.dataTransfer.files;
                     handleFileUpload();
@@ -1099,33 +1121,20 @@
             synth.speak(utterance);
         }
 
-        // 扩展缩写
-        function expandAbbreviations(text) {
-            let result = text.toLowerCase();
-            for (const [abbr, full] of Object.entries(abbreviationMapping)) {
-                result = result.replace(abbr, full);
-            }
-            return result;
-        }
-
-        // 简化文本进行比较
-        function simplify(text) {
-            const expanded = expandAbbreviations(text);
-            return expanded.replace(/[^\w]/g, '').toLowerCase();
-        }
-
-        // 检查答案
+        // 检查答案（判題邏輯來自共用的 judge.js：正確 / 接近 / 錯誤）
         function checkAnswer() {
             const userAnswer = answerInput.value.trim();
             if (!userAnswer) return;
 
-            const simplifiedUser = simplify(userAnswer);
-            const simplifiedCorrect = simplify(currentQuestion.en);
+            const { verdict } = judge(userAnswer, currentQuestion.en);
 
-            const similarity = calculateSimilarity(simplifiedUser, simplifiedCorrect);
-
-            if (similarity > 0.95) {
+            if (verdict === "正確") {
                 showFeedback('回答正確!', 'correct');
+                rightSound.play();
+                correctCount++;
+                correctCountElem.textContent = correctCount;
+            } else if (verdict === "接近") {
+                showFeedback('接近！正確答案：' + currentQuestion.en, 'close');
                 rightSound.play();
                 correctCount++;
                 correctCountElem.textContent = correctCount;
@@ -1144,44 +1153,6 @@
             btnNext.disabled = false;
 
             isAnswerSubmitted = true;
-        }
-
-        // 计算字符串相似度
-        function calculateSimilarity(str1, str2) {
-            const len = Math.max(str1.length, str2.length);
-            if (len === 0) return 1.0;
-
-            const distance = levenshteinDistance(str1, str2);
-            return 1 - distance / len;
-        }
-
-        // 莱文斯坦距离算法
-        function levenshteinDistance(str1, str2) {
-            const matrix = [];
-
-            for (let i = 0; i <= str1.length; i++) {
-                matrix[i] = [i];
-            }
-
-            for (let j = 0; j <= str2.length; j++) {
-                matrix[0][j] = j;
-            }
-
-            for (let i = 1; i <= str1.length; i++) {
-                for (let j = 1; j <= str2.length; j++) {
-                    if (str1.charAt(i-1) === str2.charAt(j-1)) {
-                        matrix[i][j] = matrix[i-1][j-1];
-                    } else {
-                        matrix[i][j] = Math.min(
-                            matrix[i-1][j-1] + 1,
-                            matrix[i][j-1] + 1,
-                            matrix[i-1][j] + 1
-                        );
-                    }
-                }
-            }
-
-            return matrix[str1.length][str2.length];
         }
 
         // 显示反馈信息

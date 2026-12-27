@@ -5,7 +5,7 @@ import re  # 正则表达式库，用于文本处理
 import pyttsx3  # 用于文字转语音
 import time  # 用于时间控制
 import json  # 用于读取JSON数据
-import difflib  # 用于计算字符串相似度
+from judge import judge  # 共用判題邏輯：normalize → LCS 比例 → verdict
 
 # 初始化pygame
 pygame.init()
@@ -40,31 +40,6 @@ engine = pyttsx3.init()
 engine.setProperty("voice", engine.getProperty("voices")[1].id)  # 设置语音类型
 engine.setProperty("rate", 145)  # 设置语速
 
-# 缩写词与全称映射字典
-abbreviation_mapping = {
-    # 示例缩写与全称配对
-    "it's": "it is",
-    "can't": "cannot",
-    "i'll": "i will",
-    "won't": "will not",
-    "i'm": "i am",
-    "you're": "you are",
-    "they're": "they are",
-    "we're": "we are",
-    "don't": "do not",
-    "didn't": "did not",
-    "doesn't": "does not",
-    # 添加更多的缩写和其对应的完整形式
-}
-
-# 扩展缩写的函数
-def expand_abbreviations(text):
-    """将文本中的缩写扩展为其全称"""
-    for abbr, full in abbreviation_mapping.items(): #abbr{縮寫} full{全寫}
-        text = text.replace(abbr, full) #用replace將abbr{縮寫} 替換為full{全寫}
-    text = text.replace(" ", "") #將文本中的空格替換為無
-    return text
-
 # 定义练习状态类
 class PracticeState:
     def __init__(self):
@@ -92,29 +67,10 @@ class PracticeState:
         self.question_num += 1  # 问题计数加一
 
     def check_answer(self, answer):
-        """检查用户答案是否正确"""
-        # 处理答案（去除特殊字符，转换为小写，去空格），并展开缩写
+        """检查用户答案是否正确；正確與接近皆算答對，錯誤才進錯題"""
+        verdict, _similarity = judge(answer, self.current_answer)
 
-        #移除傳入參數answer非字母、数字、空白字符及撇号，将其转换为小写并删除空格，再将缩写展开为完整形式
-
-        #该表达式的含义为：r 表示这是一个 原始字符串（raw string）。使用原始字符串时，反斜杠 \ 不会被解释为转义字符，而是会被保留为普通字符。`^` 表示“非”，`\w` 表示所有字母和数字，`\s` 表示空白字符（空格、制表符等），`'’` 表示撇号和右撇号。
-        # re.sub()` 函数将这些匹配的字符替换为空字符串 `""`，即删除它们。
-
-        def normalize(text):
-            text = text.lower()  # 转小写
-            text = expand_abbreviations(text)  # 扩展缩写
-            text = re.sub(r"[^a-z0-9]", "", text)  # 去掉所有非字母数字字符
-            return text
-
-        # 使用difflib计算答案与正确答案的相似度
-        normalized_answer = normalize(answer)
-        normalized_correct = normalize(self.current_answer)
-
-        # 使用 difflib 计算相似度
-        ratio = difflib.SequenceMatcher(None, normalized_answer, normalized_correct).ratio()
-
-        # 如果相似度超过阈值，则认为回答正确
-        if ratio > 0.95:
+        if verdict in ("正確", "接近"):
             self.correct_num += 1
             right_sound.play()  # 播放正确音效
             time.sleep(1)  # 等待一秒
